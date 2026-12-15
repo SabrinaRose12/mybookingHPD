@@ -31,11 +31,11 @@ class BookingEmail extends Mailable
     public function envelope(): Envelope
     {
         $id = $this->booking->getId();
-        $subject = 'MyBookingHPD - 📝 Booking Application #' . $id;
+        $subject = '📝 Booking Application #' . $id;
         if ($this->booking->status == 'approved') {
-            $subject = 'MyBookingHPD - ✅ Booking Approved #' . $id;
+            $subject = '✅ Booking Approved #' . $id;
         } elseif ($this->booking->status == 'rejected') {
-            $subject = 'MyBookingHPD - ❌ Booking Rejected - #' . $id;
+            $subject = '❌ Booking Rejected - #' . $id;
         }
 
         return new Envelope(

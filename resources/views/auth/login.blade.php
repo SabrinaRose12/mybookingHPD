@@ -161,8 +161,8 @@
                         <button type="submit" class="auth-btn mt-2">Sign In</button>
                     </form>
 
-                    {{-- ═══ View Calendar Button — TIGHT SPACING ═══ --}}
-                    <div class="mt-4 pt-4 border-t border-white/40">
+                    {{-- ═══ View Calendar & User Manual Buttons — TIGHT SPACING ═══ --}}
+                    <div class="mt-4 pt-4 border-t border-white/40 space-y-2.5">
                         <a href="{{ route('guest.calendar') }}" 
                            class="w-full inline-flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl 
                                   bg-white/60 hover:bg-white/90 backdrop-blur-sm 
@@ -186,8 +186,35 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
                             </svg>
                         </a>
-                        <p class="text-[11px] text-center text-[#94a3b8] mt-2 font-medium">
-                            Preview room availability without logging in
+
+                        <a href="{{ asset('usermanualMyBooking.pdf') }}"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="w-full inline-flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl 
+                                  bg-white/60 hover:bg-white/90 backdrop-blur-sm 
+                                  border border-white/60 hover:border-purple-500/40
+                                  text-sm font-bold text-[#475569] hover:text-purple-700
+                                  transition-all duration-300 group">
+                            <div class="flex h-8 w-8 items-center justify-center rounded-lg 
+                                        bg-gradient-to-br from-purple-500/15 to-indigo-500/10 
+                                        border border-purple-500/20
+                                        group-hover:from-purple-500 group-hover:to-indigo-500
+                                        group-hover:border-purple-500/50 transition-all duration-300">
+                                <svg class="h-4 w-4 text-purple-600 group-hover:text-white transition-colors" 
+                                     fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" 
+                                          d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
+                                </svg>
+                            </div>
+                            User Manual MyBookingHPD
+                            <svg class="h-4 w-4 text-[#94a3b8] group-hover:text-purple-600 group-hover:translate-x-0.5 transition-all" 
+                                 fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                            </svg>
+                        </a>
+
+                        <p class="text-[11px] text-center text-[#94a3b8] pt-0.5 font-medium">
+                            Preview room availability or view user guide without logging in
                         </p>
                     </div>
 

@@ -206,9 +206,9 @@
                                         <form id="cancel-form-{{ $booking->id }}" action="{{ route('bookings.destroy', $booking) }}" method="POST">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit"
-                                                    data-confirm="Cancel this booking request? This action cannot be undone."
-                                                    class="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 hover:text-white bg-red-50 hover:bg-red-500 border border-red-200 hover:border-red-500 px-3.5 py-2 rounded-xl transition-all duration-200">
+                                            <button type="button"
+                                                    onclick="openCancelModal('cancel-form-{{ $booking->id }}', '{{ addslashes($booking->room->name) }}', '{{ $booking->start_time->format('D, j M Y') }}', '{{ $booking->start_time->format('g:i A') }} – {{ $booking->end_time->format('g:i A') }}')"
+                                                    class="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 hover:text-white bg-red-50 hover:bg-red-500 border border-red-200 hover:border-red-500 px-3.5 py-2 rounded-xl transition-all duration-200 cursor-pointer">
                                                 <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
                                                 </svg>
@@ -279,12 +279,12 @@
 
                         @if($booking->isPending())
                             <div class="border-t border-[#f1f4f9] pt-3">
-                                <form action="{{ route('bookings.destroy', $booking) }}" method="POST">
+                                <form id="mobile-cancel-form-{{ $booking->id }}" action="{{ route('bookings.destroy', $booking) }}" method="POST">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit"
-                                            data-confirm="Cancel this booking request?"
-                                            class="w-full flex items-center justify-center gap-2 text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-xl py-2.5 transition-all">
+                                    <button type="button"
+                                            onclick="openCancelModal('mobile-cancel-form-{{ $booking->id }}', '{{ addslashes($booking->room->name) }}', '{{ $booking->start_time->format('D, j M Y') }}', '{{ $booking->start_time->format('g:i A') }} – {{ $booking->end_time->format('g:i A') }}')"
+                                            class="w-full flex items-center justify-center gap-2 text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-xl py-2.5 transition-all cursor-pointer">
                                         <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
                                         </svg>
@@ -304,5 +304,96 @@
             @endif
         </div>
     @endif
+
+    {{-- ═══ Custom Cancel Booking Modal (Sama Sebiji Seperti Modal Log Out) ═══ --}}
+    <div id="custom-cancel-modal"
+         onclick="if(event.target === this) closeCancelModal()"
+         style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(15, 20, 25, 0.45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); align-items: center; justify-content: center; padding: 16px;">
+
+        <div style="background: #ffffff; border-radius: 24px; width: 100%; max-width: 400px; padding: 32px 28px 28px; text-align: center; box-shadow: 0 25px 50px -12px rgba(15, 20, 25, 0.25); border: 1px solid #eef1f8;">
+
+            {{-- Kotak Ikon Merah Lembut di Tengah --}}
+            <div style="width: 56px; height: 56px; margin: 0 auto 20px; border-radius: 16px; background: #fef2f2; border: 1px solid #fee2e2; display: flex; align-items: center; justify-content: center;">
+                <svg style="width: 24px; height: 24px; color: #ef4444;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </div>
+
+            {{-- Tajuk & Penerangan --}}
+            <h3 style="font-size: 20px; font-weight: 800; color: #0f1419; margin: 0 0 8px; letter-spacing: -0.02em;">
+                Cancel Booking?
+            </h3>
+            <p style="font-size: 13px; color: #64748b; margin: 0 0 16px; line-height: 1.5; font-weight: 500;">
+                Are you sure you want to cancel this booking? This action cannot be undone.
+            </p>
+
+            {{-- Info Bilik & Tarikh --}}
+            <div style="background: #fafbff; border: 1px solid #eef1f8; border-radius: 14px; padding: 10px 14px; margin-bottom: 24px; font-size: 12px;">
+                <div id="cm-room-name" style="font-weight: 700; color: #0f1419;"></div>
+                <div id="cm-date-time" style="color: #64748b; margin-top: 2px; font-weight: 500;"></div>
+            </div>
+
+            {{-- 2 Butang Bersebelahan (Sama Seperti Log Out) --}}
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <button type="button"
+                        id="cm-keep-btn"
+                        onclick="closeCancelModal()"
+                        style="padding: 12px 16px; border-radius: 12px; border: 1px solid #e2e7f0; background: #ffffff; color: #334155; font-size: 13px; font-weight: 700; cursor: pointer;">
+                    Keep Booking
+                </button>
+                <button type="button"
+                        id="cm-confirm-btn"
+                        onclick="submitCancelForm()"
+                        style="padding: 12px 16px; border-radius: 12px; border: none; background: linear-gradient(135deg, #ef4444, #dc2626); color: #ffffff; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 20px -4px rgba(239, 68, 68, 0.45);">
+                    Cancel Booking
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var targetCancelFormId = null;
+
+        function openCancelModal(formId, roomName, dateStr, timeStr) {
+            targetCancelFormId = formId;
+            document.getElementById('cm-room-name').textContent = roomName;
+            document.getElementById('cm-date-time').textContent = dateStr + ' · ' + timeStr;
+            document.getElementById('custom-cancel-modal').style.display = 'flex';
+        }
+
+        function closeCancelModal() {
+            document.getElementById('custom-cancel-modal').style.display = 'none';
+            targetCancelFormId = null;
+        }
+
+        function submitCancelForm() {
+            if (!targetCancelFormId) return;
+
+            var confirmBtn = document.getElementById('cm-confirm-btn');
+            var keepBtn = document.getElementById('cm-keep-btn');
+
+            confirmBtn.disabled = true;
+            confirmBtn.style.opacity = '0.5';
+            confirmBtn.style.cursor = 'not-allowed';
+            confirmBtn.textContent = 'Cancelling...';
+
+            if (keepBtn) {
+                keepBtn.disabled = true;
+                keepBtn.style.opacity = '0.5';
+                keepBtn.style.cursor = 'not-allowed';
+            }
+
+            var form = document.getElementById(targetCancelFormId);
+            if (form) {
+                form.submit();
+            }
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && targetCancelFormId) {
+                closeCancelModal();
+            }
+        });
+    </script>
 
 @endsection

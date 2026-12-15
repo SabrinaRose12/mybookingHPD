@@ -256,13 +256,17 @@
 
                 {{-- Submit --}}
                 <div class="flex gap-3 pt-2">
-                    <button type="submit" class="btn-modern btn-primary flex-1">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                    <button type="submit" id="submit-booking-btn" class="btn-modern btn-primary flex-1 transition-all duration-200">
+                        <svg id="submit-check-icon" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
                         </svg>
-                        Submit Booking Request
+                        <svg id="submit-spinner" class="hidden animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                        </svg>
+                        <span id="submit-btn-text">Submit Booking Request</span>
                     </button>
-                    <a href="{{ route('rooms.index') }}" class="btn-modern btn-secondary">Cancel</a>
+                    <a href="{{ route('rooms.index') }}" id="cancel-booking-btn" class="btn-modern btn-secondary transition-all duration-200">Cancel</a>
                 </div>
             </form>
         </div>
@@ -348,7 +352,7 @@
                     <p id="schedule-date" class="text-xs font-bold text-[#94a3b8] uppercase tracking-widest mb-6"></p>
                     <div class="relative flex-1" id="timeline-container" style="min-height: 200px;"></div>
                     <div class="mt-4 pt-4 border-t border-[#eef1f8] flex items-center justify-between text-xs font-bold text-[#94a3b8]">
-                        <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-red-500"></span>Approved</div>
+                        <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Approved</div>
                         <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Pending</div>
                         <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-purple-500"></span>Your Selection</div>
                     </div>
@@ -419,246 +423,274 @@
         </div>
     </div>
 
-    @push('scripts')
     <script>
-        const apiBaseUrl = "{{ url('/api/rooms') }}";
-        const roomSelect = document.getElementById('room_id');
-        const dateInput = document.getElementById('date');
-        const startTimeInput = document.getElementById('start_time');
-        const endTimeInput = document.getElementById('end_time');
-        const form = document.getElementById('booking-form');
+        document.addEventListener('DOMContentLoaded', function () {
+            const apiBaseUrl = "{{ url('/api/rooms') }}";
+            const roomSelect = document.getElementById('room_id');
+            const dateInput = document.getElementById('date');
+            const startTimeInput = document.getElementById('start_time');
+            const endTimeInput = document.getElementById('end_time');
+            const form = document.getElementById('booking-form');
+            const submitBtn = document.getElementById('submit-booking-btn');
+            const submitCheckIcon = document.getElementById('submit-check-icon');
+            const submitSpinner = document.getElementById('submit-spinner');
+            const submitBtnText = document.getElementById('submit-btn-text');
+            const cancelBtn = document.getElementById('cancel-booking-btn');
 
-        const emptyState = document.getElementById('panel-empty-state');
-        const loadingState = document.getElementById('panel-loading');
-        const roomDetailsCard = document.getElementById('room-details-card');
-        const scheduleCard = document.getElementById('schedule-card');
-        
-        const mobileStatusBar = document.getElementById('mobile-status-bar');
-        const mobileStatusDot = document.getElementById('mobile-status-dot');
-        const mobileStatusText = document.getElementById('mobile-status-text');
-        const mobileSheetTrigger = document.getElementById('mobile-sheet-trigger');
-        const bottomSheet = document.getElementById('bottom-sheet');
-        const bottomSheetOverlay = document.getElementById('bottom-sheet-overlay');
-
-        let currentRoom = null;
-        let currentSchedule = [];
-        
-        if (roomSelect.value) {
-            fetchRoomDetails();
-        }
-
-        roomSelect.addEventListener('change', fetchRoomDetails);
-        dateInput.addEventListener('change', () => { if (roomSelect.value) fetchSchedule(); });
-        
-        const updateTimeline = () => { if (roomSelect.value && dateInput.value) renderSchedule(); };
-        startTimeInput.addEventListener('change', updateTimeline);
-        endTimeInput.addEventListener('change', updateTimeline);
-
-        form.addEventListener('submit', (e) => {
-            if (startTimeInput.value >= endTimeInput.value) {
-                e.preventDefault();
-                alert('End time must be after start time.');
-            }
-        });
-
-        async function fetchRoomDetails() {
-            if (!roomSelect.value) return;
-            showLoading();
-            try {
-                const res = await fetch(`${apiBaseUrl}/${roomSelect.value}/details`);
-                if (!res.ok) throw new Error();
-                currentRoom = await res.json();
-                renderRoomDetails();
-                if (dateInput.value) await fetchSchedule();
-                else { hideLoading(); scheduleCard.classList.add('hidden'); roomDetailsCard.classList.remove('hidden'); }
-            } catch (error) { showEmptyState(); }
-        }
-
-        async function fetchSchedule() {
-            if (!roomSelect.value || !dateInput.value) return;
-            try {
-                const res = await fetch(`${apiBaseUrl}/${roomSelect.value}/schedule?date=${dateInput.value}`);
-                currentSchedule = (await res.json()).bookings;
-                renderSchedule();
-                hideLoading();
-                roomDetailsCard.classList.remove('hidden');
-                scheduleCard.classList.remove('hidden');
-                mobileSheetTrigger.classList.remove('hidden');
-                mobileSheetTrigger.classList.add('flex');
-            } catch (error) { console.error(error); }
-        }
-
-        function formatFacilityBadge(f, isMobile = false) {
-            const label = (typeof f === 'object' && f !== null) ? `${f.qty}x ${f.name}` : f;
-            const padding = isMobile ? 'px-3 py-1.5' : 'px-2.5 py-1';
-            return `<span class="${padding} bg-purple-50 text-purple-700 text-xs font-semibold rounded-lg border border-purple-200">${label}</span>`;
-        }
-
-        function formatTime12Hour(timeStr24) {
-            const [hStr, mStr] = timeStr24.split(':');
-            let h = parseInt(hStr, 10);
-            const ampm = h >= 12 ? 'PM' : 'AM';
-            h = h % 12 || 12;
-            return `${String(h).padStart(2, '0')}:${mStr} ${ampm}`;
-        }
-
-        function renderRoomDetails() {
-            const data = currentRoom;
-            if (!data) return;
-
-            document.getElementById('rd-name').textContent = data.name;
-            document.getElementById('rd-location').textContent = data.building || 'No Building Information';
-            document.getElementById('rd-capacity').textContent = data.capacity + ' seats';
-            document.getElementById('rd-approval').textContent = data.approval_type;
-
-            const rdDescCont = document.getElementById('rd-description-container');
-            if (data.description) {
-                document.getElementById('rd-description').textContent = data.description;
-                rdDescCont.classList.remove('hidden');
-            } else {
-                rdDescCont.classList.add('hidden');
-            }
-
-            const rdPicCont = document.getElementById('rd-pic-container');
-            if (data.pic) {
-                document.getElementById('rd-pic').textContent = data.pic;
-                rdPicCont.classList.remove('hidden');
-            } else {
-                rdPicCont.classList.add('hidden');
-            }
+            const emptyState = document.getElementById('panel-empty-state');
+            const loadingState = document.getElementById('panel-loading');
+            const roomDetailsCard = document.getElementById('room-details-card');
+            const scheduleCard = document.getElementById('schedule-card');
             
-            const rdImg = document.getElementById('rd-image'), rdNoImg = document.getElementById('rd-no-image');
-            if (data.image_url) { rdImg.src = data.image_url; rdImg.classList.remove('hidden'); rdNoImg.classList.add('hidden'); }
-            else { rdImg.classList.add('hidden'); rdNoImg.classList.remove('hidden'); }
+            const mobileStatusBar = document.getElementById('mobile-status-bar');
+            const mobileStatusDot = document.getElementById('mobile-status-dot');
+            const mobileStatusText = document.getElementById('mobile-status-text');
+            const mobileSheetTrigger = document.getElementById('mobile-sheet-trigger');
+            const bottomSheet = document.getElementById('bottom-sheet');
+            const bottomSheetOverlay = document.getElementById('bottom-sheet-overlay');
 
-            const rdFac = document.getElementById('rd-facilities'), rdFacCont = document.getElementById('rd-facilities-container');
-            if (data.facilities?.length > 0) {
-                rdFacCont.classList.remove('hidden');
-                rdFac.innerHTML = data.facilities.map(f => formatFacilityBadge(f, false)).join('');
-            } else rdFacCont.classList.add('hidden');
-
-            document.getElementById('bs-name').textContent = data.name;
-            document.getElementById('bs-location').textContent = data.building || 'No Building Information';
-            document.getElementById('bs-capacity').textContent = data.capacity + ' seats';
-            document.getElementById('bs-approval').textContent = data.approval_type;
-
-            const bsDescCont = document.getElementById('bs-description-container');
-            if (data.description) {
-                document.getElementById('bs-description').textContent = data.description;
-                bsDescCont.classList.remove('hidden');
-            } else {
-                bsDescCont.classList.add('hidden');
+            let currentRoom = null;
+            let currentSchedule = [];
+            let isSubmitting = false;
+            
+            if (roomSelect.value) {
+                fetchRoomDetails();
             }
 
-            const bsPicCont = document.getElementById('bs-pic-container');
-            if (data.pic) {
-                document.getElementById('bs-pic').textContent = data.pic;
-                bsPicCont.classList.remove('hidden');
-            } else {
-                bsPicCont.classList.add('hidden');
-            }
+            roomSelect.addEventListener('change', fetchRoomDetails);
+            dateInput.addEventListener('change', () => { if (roomSelect.value) fetchSchedule(); });
             
-            const bsImg = document.getElementById('bs-image'), bsNoImg = document.getElementById('bs-no-image');
-            if (data.image_url) { bsImg.src = data.image_url; bsImg.classList.remove('hidden'); bsNoImg.classList.add('hidden'); }
-            else { bsImg.classList.add('hidden'); bsNoImg.classList.remove('hidden'); }
+            const updateTimeline = () => { if (roomSelect.value && dateInput.value) renderSchedule(); };
+            startTimeInput.addEventListener('change', updateTimeline);
+            endTimeInput.addEventListener('change', updateTimeline);
 
-            const bsFac = document.getElementById('bs-facilities'), bsFacCont = document.getElementById('bs-facilities-container');
-            if (data.facilities?.length > 0) {
-                bsFacCont.classList.remove('hidden');
-                bsFac.innerHTML = data.facilities.map(f => formatFacilityBadge(f, true)).join('');
-            } else bsFacCont.classList.add('hidden');
-        }
-
-        function renderSchedule() {
-            const deskContainer = document.getElementById('timeline-container');
-            const bsContainer = document.getElementById('bs-timeline-container');
-            const dateStr = new Date(dateInput.value + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-            document.getElementById('schedule-date').textContent = dateStr;
-            document.getElementById('bs-schedule-date').textContent = dateStr;
-            
-            // Waktu Operasi: 7:00 AM (7) hingga 6:00 PM (18)
-            const startHour = 7, endHour = 18, totalMinutes = (endHour - startHour) * 60;
-            const toMin = (t) => { const [h, m] = t.split(':').map(Number); return (h - startHour) * 60 + m; };
-            const getStyle = (s, e) => {
-                const sM = Math.max(0, toMin(s)), eM = Math.min(totalMinutes, toMin(e));
-                return `left: ${(sM / totalMinutes) * 100}%; width: ${((eM - sM) / totalMinutes) * 100}%;`;
-            };
-
-            let html = '';
-            const tickHours = [7, 9, 11, 13, 15, 18];
-            tickHours.forEach(h => {
-                const pct = ((h - startHour) * 60 / totalMinutes) * 100;
-                const ampmLabel = h === 12 ? '12PM' : (h > 12 ? `${h - 12}PM` : `${h}AM`);
-                html += `<div class="absolute top-0 bottom-0 border-l border-[#e2e7f0] z-0" style="left: ${pct}%;"><span class="absolute -top-5 -left-3 text-[10px] font-bold text-[#94a3b8]">${ampmLabel}</span></div>`;
-            });
-            html += `<div class="absolute top-6 bottom-0 left-0 right-0 bg-[#fafbff] rounded-lg border border-[#eef1f8] z-0"></div>`;
-
-            let hasApprovedConflict = false, hasPendingConflict = false;
-            const selStart = startTimeInput.value, selEnd = endTimeInput.value;
-
-            currentSchedule.forEach(b => {
-                const style = getStyle(b.start, b.end);
-                let bg = b.status === 'approved' ? 'bg-red-500/90 border-red-500' : 'bg-amber-500/80 border-amber-500';
-                let badge = b.status === 'approved' ? 'bg-red-600' : 'bg-amber-600';
-                let text = b.status === 'approved' ? 'Approved' : 'Pending';
-                
-                if (selStart && selEnd && selStart < selEnd && toMin(b.start) < toMin(selEnd) && toMin(b.end) > toMin(selStart)) {
-                    if (b.status === 'approved') hasApprovedConflict = true;
-                    if (b.status === 'pending') hasPendingConflict = true;
+            form.addEventListener('submit', (e) => {
+                if (isSubmitting) {
+                    e.preventDefault();
+                    return;
                 }
 
-                html += `<div class="absolute top-6 bottom-2 border rounded-lg shadow-sm z-10 flex flex-col justify-between overflow-hidden ${bg} transition-all hover:z-20 hover:-translate-y-0.5" style="${style}">
-                    <div class="p-1.5"><span class="text-[10px] font-bold text-white whitespace-nowrap overflow-hidden text-ellipsis px-1 drop-shadow-md">Booked</span></div>
-                    <div class="px-1.5 pb-1.5 text-right"><span class="${badge} text-white text-[9px] font-bold px-1.5 py-0.5 rounded">${text}</span></div>
-                </div>`;
+                if (startTimeInput.value >= endTimeInput.value) {
+                    e.preventDefault();
+                    alert('End time must be after start time.');
+                    return;
+                }
+
+                // Kunci butang, pudarkan warna (opacity), & tukar teks kepada "Submitting booking..."
+                isSubmitting = true;
+                submitBtn.disabled = true;
+                submitBtn.style.opacity = '0.45';
+                submitBtn.style.cursor = 'not-allowed';
+                submitBtn.style.pointerEvents = 'none';
+
+                if (submitCheckIcon) submitCheckIcon.classList.add('hidden');
+                if (submitSpinner) submitSpinner.classList.remove('hidden');
+                if (submitBtnText) submitBtnText.textContent = 'Submitting booking...';
+
+                if (cancelBtn) {
+                    cancelBtn.style.opacity = '0.45';
+                    cancelBtn.style.pointerEvents = 'none';
+                }
             });
 
-            if (selStart && selEnd && selStart < selEnd) {
-                const start12 = formatTime12Hour(selStart);
-                const end12 = formatTime12Hour(selEnd);
-                html += `<div class="absolute top-6 bottom-2 rounded-lg flex flex-col justify-between overflow-hidden bg-purple-500/90 border-2 border-purple-400 z-20 shadow-lg" style="${getStyle(selStart, selEnd)}">
-                    <div class="p-1.5"><span class="text-[10px] font-bold text-white block drop-shadow-md">Your Selection</span><span class="text-[9px] font-medium text-purple-100 block">${start12} - ${end12}</span></div>
-                </div>`;
-                updateStatusUI(hasApprovedConflict, hasPendingConflict, start12, end12);
-            } else hideStatusUI();
+            async function fetchRoomDetails() {
+                if (!roomSelect.value) return;
+                showLoading();
+                try {
+                    const res = await fetch(`${apiBaseUrl}/${roomSelect.value}/details`);
+                    if (!res.ok) throw new Error();
+                    currentRoom = await res.json();
+                    renderRoomDetails();
+                    if (dateInput.value) await fetchSchedule();
+                    else { hideLoading(); scheduleCard.classList.add('hidden'); roomDetailsCard.classList.remove('hidden'); }
+                } catch (error) { showEmptyState(); }
+            }
 
-            deskContainer.innerHTML = html;
-            bsContainer.innerHTML = html;
-        }
+            async function fetchSchedule() {
+                if (!roomSelect.value || !dateInput.value) return;
+                try {
+                    const res = await fetch(`${apiBaseUrl}/${roomSelect.value}/schedule?date=${dateInput.value}`);
+                    currentSchedule = (await res.json()).bookings;
+                    renderSchedule();
+                    hideLoading();
+                    roomDetailsCard.classList.remove('hidden');
+                    scheduleCard.classList.remove('hidden');
+                    mobileSheetTrigger.classList.remove('hidden');
+                    mobileSheetTrigger.classList.add('flex');
+                } catch (error) { console.error(error); }
+            }
 
-        function updateStatusUI(approvedConflict, pendingConflict, start, end) {
-            let text, dotColor, barColor;
-            if (approvedConflict) { text = 'Slot not available — already booked'; dotColor = 'bg-red-500'; barColor = 'border-red-200 bg-red-50 text-red-700'; }
-            else if (pendingConflict) { text = 'Available, but there are pending requests'; dotColor = 'bg-amber-500'; barColor = 'border-amber-200 bg-amber-50 text-amber-700'; }
-            else { text = `Slot ${start} – ${end} available · ${currentRoom?.capacity || ''} seats`; dotColor = 'bg-emerald-500'; barColor = 'border-emerald-200 bg-emerald-50 text-emerald-700'; }
+            function formatFacilityBadge(f, isMobile = false) {
+                const label = (typeof f === 'object' && f !== null) ? `${f.qty}x ${f.name}` : f;
+                const padding = isMobile ? 'px-3 py-1.5' : 'px-2.5 py-1';
+                return `<span class="${padding} bg-purple-50 text-purple-700 text-xs font-semibold rounded-lg border border-purple-200">${label}</span>`;
+            }
 
-            mobileStatusBar.classList.remove('hidden'); mobileStatusBar.classList.add('flex');
-            document.getElementById('desk-status-text').textContent = text;
-            document.getElementById('desk-status-dot').className = `h-2 w-2 rounded-full flex-shrink-0 ${dotColor}`;
-            document.getElementById('desk-status-bar').className = `px-5 py-3 border-t flex items-center gap-2 text-sm font-bold rounded-b-2xl ${barColor}`;
-            mobileStatusText.textContent = text;
-            mobileStatusDot.className = `h-2 w-2 rounded-full flex-shrink-0 ${dotColor}`;
-            mobileStatusBar.className = `lg:hidden rounded-xl px-4 py-3 text-sm font-bold flex items-center gap-2 ${barColor}`;
-        }
+            function formatTime12Hour(timeStr24) {
+                const [hStr, mStr] = timeStr24.split(':');
+                let h = parseInt(hStr, 10);
+                const ampm = h >= 12 ? 'PM' : 'AM';
+                h = h % 12 || 12;
+                return `${String(h).padStart(2, '0')}:${mStr} ${ampm}`;
+            }
 
-        function hideStatusUI() {
-            document.getElementById('desk-status-bar').className = 'hidden';
-            mobileStatusBar.classList.add('hidden');
-            mobileStatusBar.classList.remove('flex');
-        }
+            function renderRoomDetails() {
+                const data = currentRoom;
+                if (!data) return;
 
-        function showLoading() { emptyState.classList.add('hidden'); roomDetailsCard.classList.add('hidden'); scheduleCard.classList.add('hidden'); loadingState.classList.remove('hidden'); loadingState.classList.add('flex'); }
-        function hideLoading() { loadingState.classList.add('hidden'); loadingState.classList.remove('flex'); }
-        function showEmptyState() { hideLoading(); roomDetailsCard.classList.add('hidden'); scheduleCard.classList.add('hidden'); emptyState.classList.remove('hidden'); emptyState.classList.add('flex'); mobileSheetTrigger.classList.add('hidden'); mobileSheetTrigger.classList.remove('flex'); hideStatusUI(); }
+                document.getElementById('rd-name').textContent = data.name;
+                document.getElementById('rd-location').textContent = data.building || 'No Building Information';
+                document.getElementById('rd-capacity').textContent = data.capacity + ' seats';
+                document.getElementById('rd-approval').textContent = data.approval_type;
 
-        window.openBottomSheet = () => { bottomSheetOverlay.classList.remove('hidden'); bottomSheet.classList.remove('hidden'); setTimeout(() => { bottomSheetOverlay.classList.remove('opacity-0'); bottomSheet.classList.remove('translate-y-full'); }, 10); };
-        window.closeBottomSheet = () => { bottomSheetOverlay.classList.add('opacity-0'); bottomSheet.classList.add('translate-y-full'); setTimeout(() => { bottomSheetOverlay.classList.add('hidden'); bottomSheet.classList.add('hidden'); }, 300); };
-        window.switchTab = (tab) => {
-            const ts = document.getElementById('tab-schedule'), td = document.getElementById('tab-details');
-            const cs = document.getElementById('tab-content-schedule'), cd = document.getElementById('tab-content-details');
-            if (tab === 'schedule') { ts.classList.add('active'); td.classList.remove('active'); cs.classList.remove('hidden'); cd.classList.add('hidden'); }
-            else { td.classList.add('active'); ts.classList.remove('active'); cd.classList.remove('hidden'); cs.classList.add('hidden'); }
-        };
+                const rdDescCont = document.getElementById('rd-description-container');
+                if (data.description) {
+                    document.getElementById('rd-description').textContent = data.description;
+                    rdDescCont.classList.remove('hidden');
+                } else {
+                    rdDescCont.classList.add('hidden');
+                }
+
+                const rdPicCont = document.getElementById('rd-pic-container');
+                if (data.pic) {
+                    document.getElementById('rd-pic').textContent = data.pic;
+                    rdPicCont.classList.remove('hidden');
+                } else {
+                    rdPicCont.classList.add('hidden');
+                }
+                
+                const rdImg = document.getElementById('rd-image'), rdNoImg = document.getElementById('rd-no-image');
+                if (data.image_url) { rdImg.src = data.image_url; rdImg.classList.remove('hidden'); rdNoImg.classList.add('hidden'); }
+                else { rdImg.classList.add('hidden'); rdNoImg.classList.remove('hidden'); }
+
+                const rdFac = document.getElementById('rd-facilities'), rdFacCont = document.getElementById('rd-facilities-container');
+                if (data.facilities?.length > 0) {
+                    rdFacCont.classList.remove('hidden');
+                    rdFac.innerHTML = data.facilities.map(f => formatFacilityBadge(f, false)).join('');
+                } else rdFacCont.classList.add('hidden');
+
+                document.getElementById('bs-name').textContent = data.name;
+                document.getElementById('bs-location').textContent = data.building || 'No Building Information';
+                document.getElementById('bs-capacity').textContent = data.capacity + ' seats';
+                document.getElementById('bs-approval').textContent = data.approval_type;
+
+                const bsDescCont = document.getElementById('bs-description-container');
+                if (data.description) {
+                    document.getElementById('bs-description').textContent = data.description;
+                    bsDescCont.classList.remove('hidden');
+                } else {
+                    bsDescCont.classList.add('hidden');
+                }
+
+                const bsPicCont = document.getElementById('bs-pic-container');
+                if (data.pic) {
+                    document.getElementById('bs-pic').textContent = data.pic;
+                    bsPicCont.classList.remove('hidden');
+                } else {
+                    bsPicCont.classList.add('hidden');
+                }
+                
+                const bsImg = document.getElementById('bs-image'), bsNoImg = document.getElementById('bs-no-image');
+                if (data.image_url) { bsImg.src = data.image_url; bsImg.classList.remove('hidden'); bsNoImg.classList.add('hidden'); }
+                else { bsImg.classList.add('hidden'); bsNoImg.classList.remove('hidden'); }
+
+                const bsFac = document.getElementById('bs-facilities'), bsFacCont = document.getElementById('bs-facilities-container');
+                if (data.facilities?.length > 0) {
+                    bsFacCont.classList.remove('hidden');
+                    bsFac.innerHTML = data.facilities.map(f => formatFacilityBadge(f, true)).join('');
+                } else bsFacCont.classList.add('hidden');
+            }
+
+            function renderSchedule() {
+                const deskContainer = document.getElementById('timeline-container');
+                const bsContainer = document.getElementById('bs-timeline-container');
+                const dateStr = new Date(dateInput.value + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                document.getElementById('schedule-date').textContent = dateStr;
+                document.getElementById('bs-schedule-date').textContent = dateStr;
+                
+                // Waktu Operasi: 7:00 AM (7) hingga 6:00 PM (18)
+                const startHour = 7, endHour = 18, totalMinutes = (endHour - startHour) * 60;
+                const toMin = (t) => { const [h, m] = t.split(':').map(Number); return (h - startHour) * 60 + m; };
+                const getStyle = (s, e) => {
+                    const sM = Math.max(0, toMin(s)), eM = Math.min(totalMinutes, toMin(e));
+                    return `left: ${(sM / totalMinutes) * 100}%; width: ${((eM - sM) / totalMinutes) * 100}%;`;
+                };
+
+                let html = '';
+                const tickHours = [7, 9, 11, 13, 15, 18];
+                tickHours.forEach(h => {
+                    const pct = ((h - startHour) * 60 / totalMinutes) * 100;
+                    const ampmLabel = h === 12 ? '12PM' : (h > 12 ? `${h - 12}PM` : `${h}AM`);
+                    html += `<div class="absolute top-0 bottom-0 border-l border-[#e2e7f0] z-0" style="left: ${pct}%;"><span class="absolute -top-5 -left-3 text-[10px] font-bold text-[#94a3b8]">${ampmLabel}</span></div>`;
+                });
+                html += `<div class="absolute top-6 bottom-0 left-0 right-0 bg-[#fafbff] rounded-lg border border-[#eef1f8] z-0"></div>`;
+
+                let hasApprovedConflict = false, hasPendingConflict = false;
+                const selStart = startTimeInput.value, selEnd = endTimeInput.value;
+
+                currentSchedule.forEach(b => {
+                    const style = getStyle(b.start, b.end);
+                    let bg = b.status === 'approved' ? 'bg-emerald-500/90 border-emerald-500' : 'bg-amber-500/80 border-amber-500';
+                    let badge = b.status === 'approved' ? 'bg-emerald-600' : 'bg-amber-600';
+                    let text = b.status === 'approved' ? 'Approved' : 'Pending';
+                    
+                    if (selStart && selEnd && selStart < selEnd && toMin(b.start) < toMin(selEnd) && toMin(b.end) > toMin(selStart)) {
+                        if (b.status === 'approved') hasApprovedConflict = true;
+                        if (b.status === 'pending') hasPendingConflict = true;
+                    }
+
+                    html += `<div class="absolute top-6 bottom-2 border rounded-lg shadow-sm z-10 flex flex-col justify-between overflow-hidden ${bg} transition-all hover:z-20 hover:-translate-y-0.5" style="${style}">
+                        <div class="p-1.5"><span class="text-[10px] font-bold text-white whitespace-nowrap overflow-hidden text-ellipsis px-1 drop-shadow-md">Booked</span></div>
+                        <div class="px-1.5 pb-1.5 text-right"><span class="${badge} text-white text-[9px] font-bold px-1.5 py-0.5 rounded">${text}</span></div>
+                    </div>`;
+                });
+
+                if (selStart && selEnd && selStart < selEnd) {
+                    const start12 = formatTime12Hour(selStart);
+                    const end12 = formatTime12Hour(selEnd);
+                    html += `<div class="absolute top-6 bottom-2 rounded-lg flex flex-col justify-between overflow-hidden bg-purple-500/90 border-2 border-purple-400 z-20 shadow-lg" style="${getStyle(selStart, selEnd)}">
+                        <div class="p-1.5"><span class="text-[10px] font-bold text-white block drop-shadow-md">Your Selection</span><span class="text-[9px] font-medium text-purple-100 block">${start12} - ${end12}</span></div>
+                    </div>`;
+                    updateStatusUI(hasApprovedConflict, hasPendingConflict, start12, end12);
+                } else hideStatusUI();
+
+                deskContainer.innerHTML = html;
+                bsContainer.innerHTML = html;
+            }
+
+            function updateStatusUI(approvedConflict, pendingConflict, start, end) {
+                let text, dotColor, barColor;
+                if (approvedConflict) { text = 'Slot not available — already booked'; dotColor = 'bg-red-500'; barColor = 'border-red-200 bg-red-50 text-red-700'; }
+                else if (pendingConflict) { text = 'Available, but there are pending requests'; dotColor = 'bg-amber-500'; barColor = 'border-amber-200 bg-amber-50 text-amber-700'; }
+                else { text = `Slot ${start} – ${end} available · ${currentRoom?.capacity || ''} seats`; dotColor = 'bg-emerald-500'; barColor = 'border-emerald-200 bg-emerald-50 text-emerald-700'; }
+
+                mobileStatusBar.classList.remove('hidden'); mobileStatusBar.classList.add('flex');
+                document.getElementById('desk-status-text').textContent = text;
+                document.getElementById('desk-status-dot').className = `h-2 w-2 rounded-full flex-shrink-0 ${dotColor}`;
+                document.getElementById('desk-status-bar').className = `px-5 py-3 border-t flex items-center gap-2 text-sm font-bold rounded-b-2xl ${barColor}`;
+                mobileStatusText.textContent = text;
+                mobileStatusDot.className = `h-2 w-2 rounded-full flex-shrink-0 ${dotColor}`;
+                mobileStatusBar.className = `lg:hidden rounded-xl px-4 py-3 text-sm font-bold flex items-center gap-2 ${barColor}`;
+            }
+
+            function hideStatusUI() {
+                document.getElementById('desk-status-bar').className = 'hidden';
+                mobileStatusBar.classList.add('hidden');
+                mobileStatusBar.classList.remove('flex');
+            }
+
+            function showLoading() { emptyState.classList.add('hidden'); roomDetailsCard.classList.add('hidden'); scheduleCard.classList.add('hidden'); loadingState.classList.remove('hidden'); loadingState.classList.add('flex'); }
+            function hideLoading() { loadingState.classList.add('hidden'); loadingState.classList.remove('flex'); }
+            function showEmptyState() { hideLoading(); roomDetailsCard.classList.add('hidden'); scheduleCard.classList.add('hidden'); emptyState.classList.remove('hidden'); emptyState.classList.add('flex'); mobileSheetTrigger.classList.add('hidden'); mobileSheetTrigger.classList.remove('flex'); hideStatusUI(); }
+
+            window.openBottomSheet = () => { bottomSheetOverlay.classList.remove('hidden'); bottomSheet.classList.remove('hidden'); setTimeout(() => { bottomSheetOverlay.classList.remove('opacity-0'); bottomSheet.classList.remove('translate-y-full'); }, 10); };
+            window.closeBottomSheet = () => { bottomSheetOverlay.classList.add('opacity-0'); bottomSheet.classList.add('translate-y-full'); setTimeout(() => { bottomSheetOverlay.classList.add('hidden'); bottomSheet.classList.add('hidden'); }, 300); };
+            window.switchTab = (tab) => {
+                const ts = document.getElementById('tab-schedule'), td = document.getElementById('tab-details');
+                const cs = document.getElementById('tab-content-schedule'), cd = document.getElementById('tab-content-details');
+                if (tab === 'schedule') { ts.classList.add('active'); td.classList.remove('active'); cs.classList.remove('hidden'); cd.classList.add('hidden'); }
+                else { td.classList.add('active'); ts.classList.remove('active'); cd.classList.remove('hidden'); cs.classList.add('hidden'); }
+            };
+        });
     </script>
-    @endpush
 @endsection

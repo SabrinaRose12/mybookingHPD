@@ -137,7 +137,7 @@
             </div>
         </div>
 
-        {{-- Right Column: Today's Schedule --}}
+        {{-- Right Column: Today's Schedule (Approved = Hijau Emerald) --}}
         <div class="lg:col-span-1 space-y-8">
             <div class="modern-card p-6 animate-fade-in-up animate-fade-in-up-delay-2">
                 <div class="flex items-center justify-between mb-5">
@@ -166,11 +166,11 @@
                     <div class="relative border-l-2 border-[#eef1f8] ml-2 pl-5 space-y-4">
                         @foreach($todayBookings as $booking)
                             <div class="relative">
-                                <div class="absolute -left-[27px] top-3 h-3 w-3 rounded-full border-2 border-white {{ $booking->status === 'approved' ? 'bg-red-500' : 'bg-amber-500' }} shadow-md"></div>
-                                <div class="bg-white rounded-xl p-4 border border-[#eef1f8] border-l-4 {{ $booking->status === 'approved' ? 'border-l-red-500' : 'border-l-amber-500' }} shadow-sm">
+                                <div class="absolute -left-[27px] top-3 h-3 w-3 rounded-full border-2 border-white {{ $booking->status === 'approved' ? 'bg-emerald-500' : 'bg-amber-500' }} shadow-md"></div>
+                                <div class="bg-white rounded-xl p-4 border border-[#eef1f8] border-l-4 {{ $booking->status === 'approved' ? 'border-l-emerald-500' : 'border-l-amber-500' }} shadow-sm">
                                     <div class="flex justify-between items-start mb-1.5">
                                         <div class="font-bold text-[#0f1419] text-sm">{{ $booking->start_time->format('H:i') }} - {{ $booking->end_time->format('H:i') }}</div>
-                                        <span class="text-[10px] uppercase font-bold tracking-wider {{ $booking->status === 'approved' ? 'text-red-600' : 'text-amber-600' }}">{{ $booking->status }}</span>
+                                        <span class="text-[10px] uppercase font-bold tracking-wider {{ $booking->status === 'approved' ? 'text-emerald-600' : 'text-amber-600' }}">{{ $booking->status }}</span>
                                     </div>
                                     <p class="text-xs text-[#64748b] truncate font-medium">{{ $booking->purpose }}</p>
                                 </div>
