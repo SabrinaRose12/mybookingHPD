@@ -203,18 +203,30 @@
 
                                 <td class="px-7 py-5">
                                     @if($booking->isPending())
-                                        <form id="cancel-form-{{ $booking->id }}" action="{{ route('bookings.destroy', $booking) }}" method="POST">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="button"
-                                                    onclick="openCancelModal('cancel-form-{{ $booking->id }}', '{{ addslashes($booking->room->name) }}', '{{ $booking->start_time->format('D, j M Y') }}', '{{ $booking->start_time->format('g:i A') }} – {{ $booking->end_time->format('g:i A') }}')"
-                                                    class="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 hover:text-white bg-red-50 hover:bg-red-500 border border-red-200 hover:border-red-500 px-3.5 py-2 rounded-xl transition-all duration-200 cursor-pointer">
+                                        <div class="flex items-center gap-2">
+                                            {{-- Butang Edit --}}
+                                            <a href="{{ route('bookings.edit', $booking) }}"
+                                               class="inline-flex items-center gap-1.5 text-xs font-bold text-purple-600 hover:text-white bg-purple-50 hover:bg-purple-600 border border-purple-200 hover:border-purple-600 px-3.5 py-2 rounded-xl transition-all duration-200">
                                                 <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/>
                                                 </svg>
-                                                Cancel
-                                            </button>
-                                        </form>
+                                                Edit
+                                            </a>
+
+                                            {{-- Butang Cancel --}}
+                                            <form id="cancel-form-{{ $booking->id }}" action="{{ route('bookings.destroy', $booking) }}" method="POST">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="button"
+                                                        onclick="openCancelModal('cancel-form-{{ $booking->id }}', '{{ addslashes($booking->room->name) }}', '{{ $booking->start_time->format('D, j M Y') }}', '{{ $booking->start_time->format('g:i A') }} – {{ $booking->end_time->format('g:i A') }}')"
+                                                        class="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 hover:text-white bg-red-50 hover:bg-red-500 border border-red-200 hover:border-red-500 px-3.5 py-2 rounded-xl transition-all duration-200 cursor-pointer">
+                                                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+                                                    </svg>
+                                                    Cancel
+                                                </button>
+                                            </form>
+                                        </div>
                                     @else
                                         <span class="text-xs text-[#cbd2e0]">—</span>
                                     @endif
@@ -278,7 +290,14 @@
                         </div>
 
                         @if($booking->isPending())
-                            <div class="border-t border-[#f1f4f9] pt-3">
+                            <div class="border-t border-[#f1f4f9] pt-3 grid grid-cols-2 gap-2">
+                                <a href="{{ route('bookings.edit', $booking) }}"
+                                   class="w-full flex items-center justify-center gap-2 text-xs font-bold text-purple-600 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-xl py-2.5 transition-all">
+                                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/>
+                                    </svg>
+                                    Edit
+                                </a>
                                 <form id="mobile-cancel-form-{{ $booking->id }}" action="{{ route('bookings.destroy', $booking) }}" method="POST">
                                     @csrf
                                     @method('DELETE')
@@ -288,7 +307,7 @@
                                         <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
                                         </svg>
-                                        Cancel Request
+                                        Cancel
                                     </button>
                                 </form>
                             </div>
@@ -305,21 +324,19 @@
         </div>
     @endif
 
-    {{-- ═══ Custom Cancel Booking Modal (Sama Sebiji Seperti Modal Log Out) ═══ --}}
+    {{-- ═══ Custom Cancel Booking Modal (Sama Seperti Log Out) ═══ --}}
     <div id="custom-cancel-modal"
          onclick="if(event.target === this) closeCancelModal()"
          style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(15, 20, 25, 0.45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); align-items: center; justify-content: center; padding: 16px;">
 
         <div style="background: #ffffff; border-radius: 24px; width: 100%; max-width: 400px; padding: 32px 28px 28px; text-align: center; box-shadow: 0 25px 50px -12px rgba(15, 20, 25, 0.25); border: 1px solid #eef1f8;">
 
-            {{-- Kotak Ikon Merah Lembut di Tengah --}}
             <div style="width: 56px; height: 56px; margin: 0 auto 20px; border-radius: 16px; background: #fef2f2; border: 1px solid #fee2e2; display: flex; align-items: center; justify-content: center;">
                 <svg style="width: 24px; height: 24px; color: #ef4444;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
             </div>
 
-            {{-- Tajuk & Penerangan --}}
             <h3 style="font-size: 20px; font-weight: 800; color: #0f1419; margin: 0 0 8px; letter-spacing: -0.02em;">
                 Cancel Booking?
             </h3>
@@ -327,13 +344,11 @@
                 Are you sure you want to cancel this booking? This action cannot be undone.
             </p>
 
-            {{-- Info Bilik & Tarikh --}}
             <div style="background: #fafbff; border: 1px solid #eef1f8; border-radius: 14px; padding: 10px 14px; margin-bottom: 24px; font-size: 12px;">
                 <div id="cm-room-name" style="font-weight: 700; color: #0f1419;"></div>
                 <div id="cm-date-time" style="color: #64748b; margin-top: 2px; font-weight: 500;"></div>
             </div>
 
-            {{-- 2 Butang Bersebelahan (Sama Seperti Log Out) --}}
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                 <button type="button"
                         id="cm-keep-btn"

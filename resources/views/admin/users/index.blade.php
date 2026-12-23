@@ -9,12 +9,21 @@
         subtitle="Add, edit, and manage all user accounts in the system."
         :label="'Super Admin · ' . now()->format('l, d F Y')">
 
-        <a href="{{ route('admin.users.create') }}" class="hero-btn">
-            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            Add New User
-        </a>
+        <div class="flex flex-wrap items-center gap-3">
+            <a href="{{ route('admin.users.export') }}"
+               class="hero-btn-secondary !bg-emerald-600 hover:!bg-emerald-700 !text-white !border-emerald-500 shadow-lg shadow-emerald-900/20">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                </svg>
+                Export Excel
+            </a>
+            <a href="{{ route('admin.users.create') }}" class="hero-btn">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                Add New User
+            </a>
+        </div>
     </x-hero-banner>
 
     <div class="modern-card overflow-hidden animate-fade-in-up">

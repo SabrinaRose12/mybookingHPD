@@ -60,9 +60,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/rooms', [RoomController::class, 'index'])->name('rooms.index');
     Route::get('/rooms/{room}', [RoomController::class, 'show'])->name('rooms.show');
 
-    // Booking (create & cancel)
+    // Booking (create, edit, update & cancel)
     Route::get('/book', [BookingController::class, 'create'])->name('bookings.create');
     Route::post('/book', [BookingController::class, 'store'])->name('bookings.store');
+    Route::get('/bookings/{booking}/edit', [BookingController::class, 'edit'])->name('bookings.edit');
+    Route::put('/bookings/{booking}', [BookingController::class, 'update'])->name('bookings.update');
     Route::delete('/bookings/{booking}', [BookingController::class, 'destroy'])->name('bookings.destroy');
 
     // Reactive Panel API
@@ -106,6 +108,8 @@ Route::middleware(['auth', 'is_admin'])
         // MANAGE BOOKINGS — All admins can access (filtered by assigned rooms)
         Route::get('bookings', [AdminBookingController::class, 'index'])
             ->name('bookings.index');
+        Route::get('bookings/export', [AdminBookingController::class, 'export'])
+            ->name('bookings.export');
         Route::patch('bookings/{booking}/status', [AdminBookingController::class, 'updateStatus'])
             ->name('bookings.status');
 
@@ -127,8 +131,11 @@ Route::middleware(['auth', 'is_super'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        Route::get('users/export', [AdminUserController::class, 'export'])
+            ->name('users.export');
         Route::resource('users', AdminUserController::class);
     });
+    
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TEST ROUTES — For debugging

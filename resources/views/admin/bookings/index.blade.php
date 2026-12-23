@@ -77,23 +77,33 @@
         </div>
     </div>
 
-    {{-- Filter Tabs --}}
-    <div class="flex items-center gap-1.5 mb-6 p-1.5 bg-white border border-[#eef1f8] rounded-2xl w-full sm:w-fit overflow-x-auto"
-         style="box-shadow: 0 1px 3px rgba(15, 20, 25, 0.03);">
-        @foreach(['all' => 'All', 'pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected'] as $key => $label)
-            <a href="{{ $key == 'all' ? route('admin.bookings.index') : route('admin.bookings.index', ['status' => $key]) }}"
-               class="px-4 py-2 rounded-xl text-sm font-bold transition-all duration-200 whitespace-nowrap flex-shrink-0
-                      {{ $status === $key
-                          ? 'bg-gradient-to-br from-purple-600 to-indigo-500 text-white shadow-lg shadow-purple-600/30'
-                          : 'text-[#64748b] hover:text-[#0f1419] hover:bg-[#fafbff]' }}">
-                {{ $label }}
-                @if($key === 'pending' && $pendingCount > 0)
-                    <span class="ml-1.5 inline-flex items-center justify-center h-4 min-w-4 px-1 rounded-full text-[10px] font-bold {{ $status === $key ? 'bg-white/25 text-white' : 'bg-amber-100 text-amber-700' }}">
-                        {{ $pendingCount }}
-                    </span>
-                @endif
-            </a>
-        @endforeach
+    {{-- Filter Tabs & Export Excel --}}
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+        <div class="flex items-center gap-1.5 p-1.5 bg-white border border-[#eef1f8] rounded-2xl w-full sm:w-fit overflow-x-auto"
+             style="box-shadow: 0 1px 3px rgba(15, 20, 25, 0.03);">
+            @foreach(['all' => 'All', 'pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected'] as $key => $label)
+                <a href="{{ $key == 'all' ? route('admin.bookings.index') : route('admin.bookings.index', ['status' => $key]) }}"
+                   class="px-4 py-2 rounded-xl text-sm font-bold transition-all duration-200 whitespace-nowrap flex-shrink-0
+                          {{ $status === $key
+                              ? 'bg-gradient-to-br from-purple-600 to-indigo-500 text-white shadow-lg shadow-purple-600/30'
+                              : 'text-[#64748b] hover:text-[#0f1419] hover:bg-[#fafbff]' }}">
+                    {{ $label }}
+                    @if($key === 'pending' && $pendingCount > 0)
+                        <span class="ml-1.5 inline-flex items-center justify-center h-4 min-w-4 px-1 rounded-full text-[10px] font-bold {{ $status === $key ? 'bg-white/25 text-white' : 'bg-amber-100 text-amber-700' }}">
+                            {{ $pendingCount }}
+                        </span>
+                    @endif
+                </a>
+            @endforeach
+        </div>
+
+        <a href="{{ route('admin.bookings.export', request()->query()) }}"
+           class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-all duration-200 whitespace-nowrap">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            Export Excel
+        </a>
     </div>
 
     {{-- Bookings Table --}}

@@ -132,6 +132,51 @@ class BookingController extends Controller
     }
 
     /**
+     * Show the edit form for a user's own pending booking (purpose only).
+     */
+    public function edit(Booking $booking): View|RedirectResponse
+    {
+        if ($booking->user_id !== Auth::id()) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        if (! $booking->isPending()) {
+            return redirect()->route('dashboard')
+                ->with('error', 'Only pending bookings can be edited.');
+        }
+
+        $booking->load('room');
+
+        return view('bookings.edit', compact('booking'));
+    }
+
+    /**
+     * Update only the purpose of a user's own pending booking.
+     */
+    public function update(Request $request, Booking $booking): RedirectResponse
+    {
+        if ($booking->user_id !== Auth::id()) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        if (! $booking->isPending()) {
+            return redirect()->route('dashboard')
+                ->with('error', 'Only pending bookings can be edited.');
+        }
+
+        $validated = $request->validate([
+            'purpose' => ['required', 'string', 'max:255'],
+        ]);
+
+        $booking->update([
+            'purpose' => $validated['purpose'],
+        ]);
+
+        return redirect()->route('dashboard')
+            ->with('success', 'Booking purpose has been updated successfully.');
+    }
+
+    /**
      * Cancel (delete) a user's own booking if it is still pending.
      */
     public function destroy(Booking $booking): RedirectResponse
